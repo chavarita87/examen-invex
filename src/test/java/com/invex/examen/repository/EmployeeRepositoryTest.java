@@ -40,26 +40,38 @@ class EmployeeRepositoryTest {
     }
 
     @Test
-    @DisplayName("searchByName matches partially and ignores case")
+    @DisplayName("search by name matches partially in any name field and ignores case")
     void searchByNameIsPartialAndCaseInsensitive() {
-        List<Employee> result = repository.searchByName("JUA");
-
-        assertThat(result)
-                .extracting(Employee::getFirstName)
-                .containsExactly("Maria", "Juan");
+        assertThat(search("JUA", null, null, null, null)).containsExactly("Maria", "Juan");
+        assertThat(search("carl", null, null, null, null)).containsExactly("Juan");
+        assertThat(search("ramir", null, null, null, null)).containsExactly("Pedro");
     }
 
     @Test
-    @DisplayName("searchByName looks in middle name and last names")
-    void searchByNameCoversAllNameFields() {
-        assertThat(repository.searchByName("carl")).extracting(Employee::getFirstName).containsExactly("Juan");
-        assertThat(repository.searchByName("ramir")).extracting(Employee::getFirstName).containsExactly("Pedro");
+    @DisplayName("search by field only looks in that field")
+    void searchByFieldLooksInThatField() {
+        assertThat(search(null, "jua", null, null, null)).containsExactly("Juan");
+        assertThat(search(null, null, null, null, "jua")).containsExactly("Maria");
     }
 
     @Test
-    @DisplayName("searchByName returns an empty list when nothing matches")
-    void searchByNameWithoutMatches() {
-        assertThat(repository.searchByName("xyz")).isEmpty();
+    @DisplayName("search requires every filter sent to match")
+    void searchCombinesFiltersWithAnd() {
+        assertThat(search("jua", null, "car", "per", null)).containsExactly("Juan");
+        assertThat(search(null, "jua", "car", "gonz", null)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("search returns an empty list when nothing matches")
+    void searchWithoutMatches() {
+        assertThat(search("xyz", null, null, null, null)).isEmpty();
+    }
+
+    private List<String> search(String name, String firstName, String middleName, String paternal,
+                                String maternal) {
+        return repository.search(name, firstName, middleName, paternal, maternal).stream()
+                .map(Employee::getFirstName)
+                .toList();
     }
 
     private static Employee employee(String firstName, String middleName, String paternal, String maternal) {
