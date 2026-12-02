@@ -3,6 +3,10 @@ spring:
     name: examen-invex
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  jackson:
+    mapper:
+      # Reject "31" for a number or "true" for a boolean instead of converting them silently.
+      allow-coercion-of-scalars: false
   jpa:
     open-in-view: false
 

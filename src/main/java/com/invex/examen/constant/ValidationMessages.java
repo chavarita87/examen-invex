@@ -22,9 +22,17 @@ public final class ValidationMessages {
     public static final String AGE_MISMATCH =
             "age %d does not match birth date %s (expected %d)";
     public static final String MALFORMED_REQUEST =
-            "Malformed request body. Dates must use the format " + EmployeeConstants.DATE_FORMAT
-                    + " and gender must be one of: MALE, FEMALE, OTHER";
+            "Malformed request body: it is not valid JSON or does not have the expected structure";
+    public static final String INVALID_TYPE = "has an invalid value or type";
+    public static final String EXPECTED_NUMBER = "must be a number, without quotes";
+    public static final String EXPECTED_BOOLEAN = "must be true or false, without quotes";
+    public static final String EXPECTED_TEXT = "must be text";
+    public static final String EXPECTED_DATE = "must be a date in the format " + EmployeeConstants.DATE_FORMAT;
+    public static final String EXPECTED_ONE_OF = "must be one of: %s";
     public static final String INVALID_PARAMETER = "Parameter '%s' has an invalid value: %s";
+    public static final String SEARCH_CRITERIA_REQUIRED =
+            "At least one search parameter is required: name, firstName, middleName, paternalLastName or maternalLastName";
+    public static final String UNKNOWN_PARAMETERS = "Unknown parameters: %s. Allowed: %s";
     public static final String MISSING_PARAMETER = "Parameter '%s' is required";
     public static final String VALIDATION_FAILED = "Validation failed";
     public static final String DATA_CONFLICT = "The operation conflicts with existing data";

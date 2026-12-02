@@ -1,8 +1,11 @@
 package com.invex.examen.service.impl;
 
+import com.invex.examen.constant.ValidationMessages;
 import com.invex.examen.dto.EmployeeRequest;
 import com.invex.examen.dto.EmployeeResponse;
+import com.invex.examen.dto.EmployeeSearchCriteria;
 import com.invex.examen.dto.EmployeeUpdateRequest;
+import com.invex.examen.exception.BusinessValidationException;
 import com.invex.examen.exception.EmployeeNotFoundException;
 import com.invex.examen.mapper.EmployeeMapper;
 import com.invex.examen.model.entity.Employee;
@@ -71,8 +74,13 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public List<EmployeeResponse> searchByName(String name) {
-        return toResponses(repository.searchByName(name.trim()));
+    public List<EmployeeResponse> search(EmployeeSearchCriteria criteria) {
+        if (criteria.isEmpty()) {
+            throw new BusinessValidationException(ValidationMessages.SEARCH_CRITERIA_REQUIRED);
+        }
+        EmployeeSearchCriteria filters = criteria.normalized();
+        return toResponses(repository.search(filters.name(), filters.firstName(), filters.middleName(),
+                filters.paternalLastName(), filters.maternalLastName()));
     }
 
     private Employee getEmployee(Long id) {

@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.invex.examen.config.SecurityConfig;
 import com.invex.examen.constant.SecurityConstants;
 import com.invex.examen.dto.EmployeeResponse;
+import com.invex.examen.dto.EmployeeSearchCriteria;
 import com.invex.examen.dto.EmployeeUpdateRequest;
 import com.invex.examen.exception.BusinessValidationException;
 import com.invex.examen.exception.EmployeeNotFoundException;
@@ -35,6 +36,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -204,7 +207,62 @@ class EmployeeControllerTest {
 
             mockMvc.perform(post(BASE_PATH).contentType(MediaType.APPLICATION_JSON).content("[" + wrongDate + "]"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.message").value(containsString("dd-MM-yyyy")));
+                    .andExpect(jsonPath("$.message").value("Validation failed"))
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value("[0].birthDate"))
+                    .andExpect(jsonPath("$.fieldErrors[0].message").value("must be a date in the format dd-MM-yyyy"));
+        }
+
+        @Test
+        @DisplayName("returns 400 naming the allowed values when the gender is unknown")
+        void rejectsUnknownGender() throws Exception {
+            String wrongGender = VALID_EMPLOYEE.replace("\"MALE\"", "\"X\"");
+
+            mockMvc.perform(post(BASE_PATH).contentType(MediaType.APPLICATION_JSON).content("[" + wrongGender + "]"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value("[0].gender"))
+                    .andExpect(jsonPath("$.fieldErrors[0].message").value("must be one of: MALE, FEMALE, OTHER"));
+        }
+
+        @Test
+        @DisplayName("returns 400 without field errors when the body is not valid JSON")
+        void rejectsInvalidJson() throws Exception {
+            mockMvc.perform(post(BASE_PATH).contentType(MediaType.APPLICATION_JSON).content("[{"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("Malformed request body")))
+                    .andExpect(jsonPath("$.fieldErrors").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("returns 400 when a number is sent as text")
+        void rejectsNumberAsText() throws Exception {
+            String ageAsText = VALID_EMPLOYEE.replace("\"age\":31", "\"age\":\"31\"");
+
+            mockMvc.perform(post(BASE_PATH).contentType(MediaType.APPLICATION_JSON).content("[" + ageAsText + "]"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value("[0].age"))
+                    .andExpect(jsonPath("$.fieldErrors[0].message").value("must be a number, without quotes"));
+
+            verify(service, never()).createAll(anyList());
+        }
+
+        @Test
+        @DisplayName("returns 400 listing every field with a wrong type, in every employee")
+        void reportsEveryWrongField() throws Exception {
+            String first = VALID_EMPLOYEE.replace("\"age\":31", "\"age\":\"31\"")
+                    .replace("15-03-1995", "15-03-1995RTY");
+            String second = VALID_EMPLOYEE.replace("\"MALE\"", "\"X\"");
+
+            mockMvc.perform(post(BASE_PATH).contentType(MediaType.APPLICATION_JSON)
+                            .content("[" + first + "," + second + "]"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Validation failed"))
+                    .andExpect(jsonPath("$.fieldErrors", hasSize(3)))
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value("[0].age"))
+                    .andExpect(jsonPath("$.fieldErrors[1].field").value("[0].birthDate"))
+                    .andExpect(jsonPath("$.fieldErrors[1].message").value("must be a date in the format dd-MM-yyyy"))
+                    .andExpect(jsonPath("$.fieldErrors[2].field").value("[1].gender"));
+
+            verify(service, never()).createAll(anyList());
         }
 
         @Test
@@ -272,6 +330,22 @@ class EmployeeControllerTest {
                     .andExpect(jsonPath("$.fieldErrors[1].field").value("position"));
             verify(service, never()).update(any(), any());
         }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource(delimiter = '|', value = {
+                "{\"active\":\"yes\"}  | active    | must be true or false, without quotes",
+                "{\"firstName\":{}}    | firstName | must be text",
+                "{\"age\":[31]}        | age       | must be a number, without quotes"
+        })
+        @DisplayName("returns 400 saying what each field expects")
+        void explainsExpectedType(String body, String field, String message) throws Exception {
+            mockMvc.perform(put(BASE_PATH + "/1").contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Validation failed"))
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value(field))
+                    .andExpect(jsonPath("$.fieldErrors[0].message").value(message));
+            verify(service, never()).update(any(), any());
+        }
     }
 
     @Nested
@@ -301,29 +375,46 @@ class EmployeeControllerTest {
     class Search {
 
         @Test
-        @DisplayName("returns 200 with the matching employees")
+        @DisplayName("returns 200 with the matching employees, passing every filter to the service")
         void returnsMatches() throws Exception {
-            when(service.searchByName("jua")).thenReturn(List.of(response(1L)));
+            EmployeeSearchCriteria criteria = EmployeeSearchCriteria.builder()
+                    .name("jua").middleName("car").paternalLastName("per").build();
+            when(service.search(criteria)).thenReturn(List.of(response(1L)));
 
-            mockMvc.perform(get(BASE_PATH + "/search").param("name", "jua"))
+            mockMvc.perform(get(BASE_PATH + "/search")
+                            .param("name", "jua").param("middleName", "car").param("paternalLastName", "per"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(1)));
         }
 
         @Test
-        @DisplayName("returns 400 when the name parameter is missing")
-        void rejectsMissingName() throws Exception {
+        @DisplayName("returns 400 when there is no search parameter")
+        void rejectsMissingCriteria() throws Exception {
+            when(service.search(any())).thenThrow(new BusinessValidationException("At least one search parameter"));
+
             mockMvc.perform(get(BASE_PATH + "/search"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.message").value("Parameter 'name' is required"));
+                    .andExpect(jsonPath("$.message").value("At least one search parameter"));
         }
 
         @Test
-        @DisplayName("returns 400 when the name parameter is blank")
-        void rejectsBlankName() throws Exception {
-            mockMvc.perform(get(BASE_PATH + "/search").param("name", " "))
+        @DisplayName("returns 400 for unknown parameters without calling the service")
+        void rejectsUnknownParameters() throws Exception {
+            mockMvc.perform(get(BASE_PATH + "/search").param("name", "jua").param("lastName", "per"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.fieldErrors[0].field").value("name"));
+                    .andExpect(jsonPath("$.message").value(containsString("Unknown parameters: lastName")));
+
+            verify(service, never()).search(any());
+        }
+
+        @Test
+        @DisplayName("returns 400 when a value is too long")
+        void rejectsTooLongValue() throws Exception {
+            mockMvc.perform(get(BASE_PATH + "/search").param("firstName", "a".repeat(51)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value("firstName"));
+
+            verify(service, never()).search(any());
         }
     }
 

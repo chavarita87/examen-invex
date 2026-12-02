@@ -3,6 +3,7 @@ package com.invex.examen.exception;
 import com.invex.examen.constant.ValidationMessages;
 import com.invex.examen.dto.ErrorResponse;
 import com.invex.examen.dto.ErrorResponse.FieldErrorDetail;
+import com.invex.examen.validation.ExpectedValues;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -15,10 +16,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.lang.NonNull;
+import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -43,6 +47,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(EmployeeNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(EmployeeNotFoundException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), List.of());
+    }
+
+    @ExceptionHandler(InvalidFieldTypesException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidFieldTypes(InvalidFieldTypesException ex,
+                                                                 HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, ValidationMessages.VALIDATION_FAILED, request.getRequestURI(),
+                ex.getFieldErrors());
     }
 
     @ExceptionHandler(BusinessValidationException.class)
@@ -89,6 +100,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                                   @NonNull HttpHeaders headers,
                                                                   @NonNull HttpStatus status,
                                                                   @NonNull WebRequest request) {
+        return validationFailed(ex, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleBindException(@NonNull BindException ex,
+                                                         @NonNull HttpHeaders headers,
+                                                         @NonNull HttpStatus status,
+                                                         @NonNull WebRequest request) {
+        return validationFailed(ex, request);
+    }
+
+    private ResponseEntity<Object> validationFailed(BindException ex, WebRequest request) {
         List<FieldErrorDetail> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> new FieldErrorDetail(error.getField(), error.getDefaultMessage()))
                 .sorted(Comparator.comparing(FieldErrorDetail::field))
@@ -103,8 +126,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                                   @NonNull HttpStatus status,
                                                                   @NonNull WebRequest request) {
         log.debug("Unreadable request body: {}", ex.getMessage());
-        return asObject(build(HttpStatus.BAD_REQUEST, ValidationMessages.MALFORMED_REQUEST, path(request),
-                List.of()));
+        List<FieldErrorDetail> fieldErrors = fieldErrors(ex);
+        String message = fieldErrors.isEmpty() ? ValidationMessages.MALFORMED_REQUEST : ValidationMessages.VALIDATION_FAILED;
+        return asObject(build(HttpStatus.BAD_REQUEST, message, path(request), fieldErrors));
     }
 
     @Override
@@ -146,6 +170,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static ResponseEntity<Object> asObject(ResponseEntity<ErrorResponse> response) {
         return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
     }
+
+    private static List<FieldErrorDetail> fieldErrors(HttpMessageNotReadableException ex) {
+        if (!(ex.getCause() instanceof MismatchedInputException mismatch) || mismatch.getPath().isEmpty()) {
+            return List.of();
+        }
+        StringBuilder field = new StringBuilder();
+        for (JsonMappingException.Reference reference : mismatch.getPath()) {
+            if (reference.getFieldName() != null) {
+                field.append(field.length() == 0 ? "" : ".").append(reference.getFieldName());
+            } else {
+                field.append("[").append(reference.getIndex()).append("]");
+            }
+        }
+        return List.of(new FieldErrorDetail(field.toString(), ExpectedValues.describe(mismatch.getTargetType())));
+    }
+
 
     private static String path(WebRequest request) {
         return ((ServletWebRequest) request).getRequest().getRequestURI();

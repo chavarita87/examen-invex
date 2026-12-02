@@ -7,8 +7,16 @@
   "auth": {
     "type": "basic",
     "basic": [
-      { "key": "username", "value": "{{adminUser}}", "type": "string" },
-      { "key": "password", "value": "{{adminPassword}}", "type": "string" }
+      {
+        "key": "username",
+        "value": "{{adminUser}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{adminPassword}}",
+        "type": "string"
+      }
     ]
   },
   "event": [
@@ -48,8 +56,21 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "[\n  {\n    \"firstName\": \"Juan\",\n    \"middleName\": \"Carlos\",\n    \"paternalLastName\": \"Perez\",\n    \"maternalLastName\": \"Lopez\",\n    \"age\": 31,\n    \"gender\": \"MALE\",\n    \"birthDate\": \"15-03-1995\",\n    \"position\": \"Developer\"\n  },\n  {\n    \"firstName\": \"Maria\",\n    \"paternalLastName\": \"Gonzalez\",\n    \"maternalLastName\": \"Juarez\",\n    \"age\": 28,\n    \"gender\": \"FEMALE\",\n    \"birthDate\": \"02-07-1998\",\n    \"position\": \"Analyst\"\n  }\n]"
@@ -72,7 +93,15 @@
           ],
           "request": {
             "method": "GET",
-            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] }
+            "url": {
+              "raw": "{{baseUrl}}/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            }
           }
         },
         {
@@ -91,7 +120,16 @@
           ],
           "request": {
             "method": "GET",
-            "url": { "raw": "{{baseUrl}}/employees/{{employeeId}}", "host": ["{{baseUrl}}"], "path": ["employees", "{{employeeId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "{{employeeId}}"
+              ]
+            }
           }
         },
         {
@@ -115,9 +153,26 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/employees/{{employeeId}}", "host": ["{{baseUrl}}"], "path": ["employees", "{{employeeId}}"] },
-            "body": { "mode": "raw", "raw": "{\n  \"position\": \"Senior Developer\",\n  \"active\": false\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"position\": \"Senior Developer\",\n  \"active\": false\n}"
+            }
           }
         },
         {
@@ -138,9 +193,69 @@
             "method": "GET",
             "url": {
               "raw": "{{baseUrl}}/employees/search?name=jua",
-              "host": ["{{baseUrl}}"],
-              "path": ["employees", "search"],
-              "query": [{ "key": "name", "value": "jua" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "jua"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search by several fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Every result matches all the filters\", () => {",
+                  "    const employees = pm.response.json();",
+                  "    pm.expect(employees.length).to.be.at.least(1);",
+                  "    employees.forEach(e => {",
+                  "        pm.expect(e.firstName.toLowerCase()).to.include(\"jua\");",
+                  "        pm.expect((e.middleName || \"\").toLowerCase()).to.include(\"car\");",
+                  "        pm.expect(e.paternalLastName.toLowerCase()).to.include(\"per\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/employees/search?firstName=jua&middleName=car&paternalLastName=per",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "firstName",
+                  "value": "jua"
+                },
+                {
+                  "key": "middleName",
+                  "value": "car"
+                },
+                {
+                  "key": "paternalLastName",
+                  "value": "per"
+                }
+              ]
             }
           }
         },
@@ -151,13 +266,24 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"]
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
               }
             }
           ],
           "request": {
             "method": "DELETE",
-            "url": { "raw": "{{baseUrl}}/employees/{{secondEmployeeId}}", "host": ["{{baseUrl}}"], "path": ["employees", "{{secondEmployeeId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/employees/{{secondEmployeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "{{secondEmployeeId}}"
+              ]
+            }
           }
         }
       ]
@@ -181,9 +307,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] },
-            "body": { "mode": "raw", "raw": "[\n  {\n    \"firstName\": \"Ana1\",\n    \"age\": 15,\n    \"gender\": \"FEMALE\",\n    \"birthDate\": \"01-01-2099\"\n  }\n]" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"firstName\": \"Ana1\",\n    \"age\": 15,\n    \"gender\": \"FEMALE\",\n    \"birthDate\": \"01-01-2099\"\n  }\n]"
+            }
           }
         },
         {
@@ -193,15 +335,33 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] },
-            "body": { "mode": "raw", "raw": "[]" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[]"
+            }
           }
         },
         {
@@ -220,9 +380,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] },
-            "body": { "mode": "raw", "raw": "[\n  {\n    \"firstName\": \"Luis\",\n    \"paternalLastName\": \"Ruiz\",\n    \"age\": 40,\n    \"gender\": \"MALE\",\n    \"birthDate\": \"10-10-1996\",\n    \"position\": \"QA\"\n  }\n]" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"firstName\": \"Luis\",\n    \"paternalLastName\": \"Ruiz\",\n    \"age\": 40,\n    \"gender\": \"MALE\",\n    \"birthDate\": \"10-10-1996\",\n    \"position\": \"QA\"\n  }\n]"
+            }
           }
         },
         {
@@ -232,15 +408,33 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] },
-            "body": { "mode": "raw", "raw": "[\n  {\n    \"firstName\": \"Luis\",\n    \"paternalLastName\": \"Ruiz\",\n    \"age\": 30,\n    \"gender\": \"MALE\",\n    \"birthDate\": \"1996-10-10\",\n    \"position\": \"QA\"\n  }\n]" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"firstName\": \"Luis\",\n    \"paternalLastName\": \"Ruiz\",\n    \"age\": 30,\n    \"gender\": \"MALE\",\n    \"birthDate\": \"1996-10-10\",\n    \"position\": \"QA\"\n  }\n]"
+            }
           }
         },
         {
@@ -250,29 +444,90 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status is 404', () => pm.response.to.have.status(404));"]
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "url": { "raw": "{{baseUrl}}/employees/999999", "host": ["{{baseUrl}}"], "path": ["employees", "999999"] }
+            "url": {
+              "raw": "{{baseUrl}}/employees/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "999999"
+              ]
+            }
           }
         },
         {
-          "name": "Search without name (400)",
+          "name": "Search without parameters (400)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Asks for a search parameter\", () => pm.expect(pm.response.json().message).to.include(\"At least one search parameter\"));"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "url": { "raw": "{{baseUrl}}/employees/search", "host": ["{{baseUrl}}"], "path": ["employees", "search"] }
+            "url": {
+              "raw": "{{baseUrl}}/employees/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "search"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search with unknown parameter (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Names the unknown parameter\", () => pm.expect(pm.response.json().message).to.include(\"lastName\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/employees/search?name=jua&lastName=per",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "jua"
+                },
+                {
+                  "key": "lastName",
+                  "value": "per"
+                }
+              ]
+            }
           }
         }
       ]
@@ -287,14 +542,26 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status is 401', () => pm.response.to.have.status(401));"]
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
               }
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
-            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] }
+            "url": {
+              "raw": "{{baseUrl}}/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            }
           }
         },
         {
@@ -304,7 +571,9 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
               }
             }
           ],
@@ -312,12 +581,28 @@
             "auth": {
               "type": "basic",
               "basic": [
-                { "key": "username", "value": "{{readerUser}}", "type": "string" },
-                { "key": "password", "value": "{{readerPassword}}", "type": "string" }
+                {
+                  "key": "username",
+                  "value": "{{readerUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{readerPassword}}",
+                  "type": "string"
+                }
               ]
             },
             "method": "GET",
-            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] }
+            "url": {
+              "raw": "{{baseUrl}}/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            }
           }
         },
         {
@@ -327,7 +612,9 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('Status is 403', () => pm.response.to.have.status(403));"]
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
               }
             }
           ],
@@ -335,12 +622,29 @@
             "auth": {
               "type": "basic",
               "basic": [
-                { "key": "username", "value": "{{readerUser}}", "type": "string" },
-                { "key": "password", "value": "{{readerPassword}}", "type": "string" }
+                {
+                  "key": "username",
+                  "value": "{{readerUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{readerPassword}}",
+                  "type": "string"
+                }
               ]
             },
             "method": "DELETE",
-            "url": { "raw": "{{baseUrl}}/employees/{{employeeId}}", "host": ["{{baseUrl}}"], "path": ["employees", "{{employeeId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "{{employeeId}}"
+              ]
+            }
           }
         },
         {
@@ -358,16 +662,33 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
-            "url": { "raw": "{{baseUrl}}/actuator/health", "host": ["{{baseUrl}}"], "path": ["actuator", "health"] }
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
           }
         }
       ]
     }
   ],
   "variable": [
-    { "key": "employeeId", "value": "" },
-    { "key": "secondEmployeeId", "value": "" }
+    {
+      "key": "employeeId",
+      "value": ""
+    },
+    {
+      "key": "secondEmployeeId",
+      "value": ""
+    }
   ]
 }

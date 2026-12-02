@@ -10,7 +10,7 @@ info:
     url: https://www.apache.org/licenses/LICENSE-2.0
   version: 1.0.0
 servers:
-- url: http://localhost:8080
+- url: http://localhost:8095
   description: Generated server url
 security:
 - basicAuth: []
@@ -35,18 +35,6 @@ paths:
           format: int64
         example: 1
       responses:
-        "400":
-          description: The id is not a positive number
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "401":
-          description: Missing or invalid credentials
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
         "404":
           description: Employee not found
           content:
@@ -59,12 +47,24 @@ paths:
                 error: Not Found
                 message: "Employee not found with id: 99"
                 path: /employees/99
+        "401":
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "200":
           description: Employee found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/EmployeeResponse'
+        "400":
+          description: The id is not a positive number
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     put:
       tags:
       - Employees
@@ -94,21 +94,14 @@ paths:
                   active: false
         required: true
       responses:
+        "403":
+          description: Authenticated user without the ADMIN role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "401":
           description: Missing or invalid credentials
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "400":
-          description: "Invalid input: validation error, malformed body or broken\
-            \ business rule"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "404":
-          description: Employee not found
           content:
             application/json:
               schema:
@@ -119,8 +112,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EmployeeResponse'
-        "403":
-          description: Authenticated user without the ADMIN role
+        "400":
+          description: "Invalid input: validation error, malformed body or broken\
+            \ business rule"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Employee not found
           content:
             application/json:
               schema:
@@ -141,14 +141,14 @@ paths:
           format: int64
         example: 1
       responses:
-        "400":
-          description: The id is not a positive number
+        "204":
+          description: Employee deleted
+        "403":
+          description: Authenticated user without the ADMIN role
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        "204":
-          description: Employee deleted
         "401":
           description: Missing or invalid credentials
           content:
@@ -161,8 +161,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        "403":
-          description: Authenticated user without the ADMIN role
+        "400":
+          description: The id is not a positive number
           content:
             application/json:
               schema:
@@ -175,14 +175,14 @@ paths:
       description: Returns every registered employee.
       operationId: findAll
       responses:
-        "401":
-          description: Missing or invalid credentials
+        "500":
+          description: Unexpected error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        "500":
-          description: Unexpected error
+        "401":
+          description: Missing or invalid credentials
           content:
             application/json:
               schema:
@@ -232,14 +232,14 @@ paths:
                   active: false
         required: true
       responses:
-        "401":
-          description: Missing or invalid credentials
+        "403":
+          description: Authenticated user without the ADMIN role
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        "409":
-          description: The data conflicts with existing records
+        "401":
+          description: Missing or invalid credentials
           content:
             application/json:
               schema:
@@ -252,6 +252,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/EmployeeResponse'
+        "409":
+          description: The data conflicts with existing records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "400":
           description: "Invalid input: validation error, malformed body or broken\
             \ business rule"
@@ -270,37 +276,65 @@ paths:
                   message: must be at least 18
                 - field: "requests[0].paternalLastName"
                   message: is required
-        "403":
-          description: Authenticated user without the ADMIN role
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
   /employees/search:
     get:
       tags:
       - Employees
       summary: Search employees by name
-      description: "Case-insensitive partial search on first name, middle name and\
-        \ both last names."
+      description: "Case-insensitive partial search. Send at least one parameter;\
+        \ when several are sent, all of them must match. `name` looks in the four\
+        \ name fields at once, the others in one field each. Unknown parameters are\
+        \ rejected."
       operationId: search
       parameters:
       - name: name
         in: query
-        description: Text to look for
-        required: true
+        description: Text to look for in any name field
+        required: false
         schema:
+          maxLength: 50
+          minLength: 0
           type: string
         example: jua
+      - name: firstName
+        in: query
+        description: Text to look for in the first name
+        required: false
+        schema:
+          maxLength: 50
+          minLength: 0
+          type: string
+        example: jua
+      - name: middleName
+        in: query
+        description: Text to look for in the middle name
+        required: false
+        schema:
+          maxLength: 50
+          minLength: 0
+          type: string
+        example: car
+      - name: paternalLastName
+        in: query
+        description: Text to look for in the paternal last name
+        required: false
+        schema:
+          maxLength: 50
+          minLength: 0
+          type: string
+        example: per
+      - name: maternalLastName
+        in: query
+        description: Text to look for in the maternal last name
+        required: false
+        schema:
+          maxLength: 50
+          minLength: 0
+          type: string
+        example: lop
       responses:
         "401":
           description: Missing or invalid credentials
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "400":
-          description: The name is missing or blank
           content:
             application/json:
               schema:
@@ -313,6 +347,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/EmployeeResponse'
+        "400":
+          description: "No search parameter, an unknown parameter or a value too long"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     EmployeeUpdateRequest:
