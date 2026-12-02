@@ -9,10 +9,12 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.invex.examen.dto.EmployeeRequest;
 import com.invex.examen.dto.EmployeeResponse;
+import com.invex.examen.dto.EmployeeSearchCriteria;
 import com.invex.examen.dto.EmployeeUpdateRequest;
 import com.invex.examen.exception.BusinessValidationException;
 import com.invex.examen.exception.EmployeeNotFoundException;
@@ -209,18 +211,29 @@ class EmployeeServiceImplTest {
     }
 
     @Nested
-    @DisplayName("searchByName")
-    class SearchByName {
+    @DisplayName("search")
+    class Search {
 
         @Test
-        @DisplayName("trims the text before searching")
-        void trimsName() {
-            when(repository.searchByName("juan")).thenReturn(List.of(employee(ID)));
+        @DisplayName("trims the filters and ignores blank ones")
+        void normalizesFilters() {
+            when(repository.search("juan", null, null, "per", null)).thenReturn(List.of(employee(ID)));
 
-            List<EmployeeResponse> result = service.searchByName("  juan  ");
+            List<EmployeeResponse> result = service.search(EmployeeSearchCriteria.builder()
+                    .name("  juan  ").middleName(" ").paternalLastName("per").build());
 
             assertThat(result).extracting(EmployeeResponse::id).containsExactly(ID);
-            verify(repository).searchByName("juan");
+        }
+
+        @Test
+        @DisplayName("rejects a search without filters")
+        void rejectsEmptyCriteria() {
+            EmployeeSearchCriteria empty = EmployeeSearchCriteria.builder().name(" ").build();
+
+            assertThatThrownBy(() -> service.search(empty))
+                    .isInstanceOf(BusinessValidationException.class)
+                    .hasMessageStartingWith("At least one search parameter is required");
+            verifyNoInteractions(repository);
         }
     }
 }

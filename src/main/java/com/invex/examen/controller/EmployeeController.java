@@ -1,10 +1,16 @@
 package com.invex.examen.controller;
 
 import com.invex.examen.constant.ApiConstants;
+import com.invex.examen.constant.ValidationMessages;
 import com.invex.examen.dto.EmployeeRequest;
 import com.invex.examen.dto.EmployeeResponse;
+import com.invex.examen.dto.EmployeeSearchCriteria;
 import com.invex.examen.dto.EmployeeUpdateRequest;
+import com.invex.examen.exception.BusinessValidationException;
 import com.invex.examen.service.EmployeeService;
+import java.util.Set;
+import java.util.TreeSet;
+import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,7 +23,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -66,7 +71,18 @@ public class EmployeeController implements EmployeeApi {
 
     @Override
     @GetMapping(ApiConstants.SEARCH_PATH)
-    public ResponseEntity<List<EmployeeResponse>> search(@RequestParam(ApiConstants.NAME_PARAM) String name) {
-        return ResponseEntity.ok(service.searchByName(name));
+    public ResponseEntity<List<EmployeeResponse>> search(EmployeeSearchCriteria criteria,
+                                                         HttpServletRequest request) {
+        rejectUnknownParameters(request);
+        return ResponseEntity.ok(service.search(criteria));
+    }
+
+    private static void rejectUnknownParameters(HttpServletRequest request) {
+        Set<String> unknown = new TreeSet<>(request.getParameterMap().keySet());
+        unknown.removeAll(ApiConstants.SEARCH_PARAMS);
+        if (!unknown.isEmpty()) {
+            throw new BusinessValidationException(String.format(ValidationMessages.UNKNOWN_PARAMETERS,
+                    String.join(", ", unknown), String.join(", ", new TreeSet<>(ApiConstants.SEARCH_PARAMS))));
+        }
     }
 }

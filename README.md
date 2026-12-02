@@ -101,7 +101,7 @@ All endpoints can also return 401 (no or wrong credentials); writes return 403 f
 | POST | `/employees` (array of 1 to 100 employees) | 201 | 400, 409 |
 | PUT | `/employees/{id}` (partial update) | 200 | 400, 404 |
 | DELETE | `/employees/{id}` | 204 | 400, 404 |
-| GET | `/employees/search?name={name}` | 200 | 400 |
+| GET | `/employees/search` (see below) | 200 | 400 |
 
 Dates use the format `dd-MM-yyyy`. Every error returns the same body:
 
@@ -116,6 +116,25 @@ Dates use the format `dd-MM-yyyy`. Every error returns the same body:
     { "field": "requests[0].age", "message": "must be at least 18" }
   ]
 }
+```
+
+### Search
+
+`GET /employees/search` takes one or more of these query parameters. Every one is a case-insensitive
+partial match, and when several are sent all of them must match.
+
+| Parameter | Looks in |
+|---|---|
+| `name` | first name, middle name and both last names |
+| `firstName` | first name |
+| `middleName` | middle name |
+| `paternalLastName` | paternal last name |
+| `maternalLastName` | maternal last name |
+
+A request without any of them, or with any other parameter, returns 400.
+
+```bash
+curl -u reader:reader123 "http://localhost:8080/employees/search?firstName=jua&paternalLastName=per"
 ```
 
 ## Logging
@@ -142,7 +161,7 @@ The coverage report is written to `target/site/jacoco/index.html`.
 ### Postman
 
 Import `postman/examen-invex.postman_collection.json` and `postman/local.postman_environment.json`,
-select the environment and run the collection. It has 16 requests in three folders (happy path,
+select the environment and run the collection. It has 18 requests in three folders (happy path,
 validation and errors, security), each with its own assertions. From the command line:
 
 ```bash

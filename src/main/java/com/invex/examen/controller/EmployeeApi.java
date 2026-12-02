@@ -4,6 +4,7 @@ import com.invex.examen.constant.EmployeeConstants;
 import com.invex.examen.constant.ValidationMessages;
 import com.invex.examen.dto.EmployeeRequest;
 import com.invex.examen.dto.EmployeeResponse;
+import com.invex.examen.dto.EmployeeSearchCriteria;
 import com.invex.examen.dto.EmployeeUpdateRequest;
 import com.invex.examen.dto.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,12 +16,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
-import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Positive;
 import javax.validation.constraints.Size;
+import org.springdoc.api.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 
 /**
@@ -171,13 +173,15 @@ public interface EmployeeApi {
             @Positive(message = ValidationMessages.POSITIVE_ID) Long id);
 
     @Operation(summary = "Search employees by name",
-            description = "Case-insensitive partial search on first name, middle name and both last names.")
+            description = "Case-insensitive partial search. Send at least one parameter; when several are sent, "
+                    + "all of them must match. `name` looks in the four name fields at once, the others in one "
+                    + "field each. Unknown parameters are rejected.")
     @ApiResponse(responseCode = "200", description = "Matching employees (may be empty)",
             content = @Content(mediaType = JSON,
                     array = @ArraySchema(schema = @Schema(implementation = EmployeeResponse.class))))
-    @ApiResponse(responseCode = "400", description = "The name is missing or blank",
+    @ApiResponse(responseCode = "400", description = "No search parameter, an unknown parameter or a value too long",
             content = @Content(mediaType = JSON, schema = @Schema(implementation = ErrorResponse.class)))
     ResponseEntity<List<EmployeeResponse>> search(
-            @Parameter(description = "Text to look for", example = "jua")
-            @NotBlank(message = ValidationMessages.NOT_BLANK) String name);
+            @ParameterObject @Valid EmployeeSearchCriteria criteria,
+            @Parameter(hidden = true) HttpServletRequest request);
 }

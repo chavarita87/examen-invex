@@ -1,5 +1,6 @@
 package com.invex.examen.security;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -71,7 +72,7 @@ class EmployeeSecurityTest {
     @DisplayName("lets the reader list and search employees")
     void readerCanRead() throws Exception {
         when(service.findAll()).thenReturn(List.of());
-        when(service.searchByName("jua")).thenReturn(List.of());
+        when(service.search(any())).thenReturn(List.of());
 
         mockMvc.perform(get("/employees").with(httpBasic(READER, READER_PASSWORD)))
                 .andExpect(status().isOk());
